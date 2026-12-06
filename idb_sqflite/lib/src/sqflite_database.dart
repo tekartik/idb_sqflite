@@ -330,6 +330,20 @@ class IdbDatabaseSqflite extends IdbDatabaseBase with DatabaseWithMetaMixin {
       var upgrading = false;
       // devPrint('_checkVersion $oldVersion $newVersion');
 
+      // No version and the sqflite database already open in this process
+      // (one instance per path): onOpen did not read the stored version, open
+      // at the stored version as IndexedDB does (it opened at version 1).
+      if (newVersion == null && oldVersion == null) {
+        var list = await transaction.query(
+          versionTable,
+          columns: [versionField],
+        );
+        var storedVersion = list.isEmpty
+            ? null
+            : list.first[versionField] as int?;
+        newVersion = max(storedVersion ?? 0, 1);
+      }
+
       // Special first open case if new version is not specified
       newVersion ??= max(oldVersion ?? 0, 1);
 
