@@ -30,6 +30,10 @@ dependencies:
 dev_dependencies:
   dev_test:
   sqflite_common_ffi: '>=2.3.0'
+  sembast_test:
+    git:
+      url: https://github.com/tekartik/sembast.dart
+      path: sembast_test
   process_run: '>=0.10.1'
   lints: '>=1.0.1'
   build_runner: '>=1.5.0'

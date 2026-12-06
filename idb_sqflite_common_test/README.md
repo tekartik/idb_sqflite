@@ -63,6 +63,8 @@ Run it with `dart test -p vm` (on Linux, sqflite_common_ffi needs
 
 Who runs them: `test/` of this package (ffi, ffi sandbox), and
 `idb_sqflite_test_app` (a Flutter app, the plugin factory).
+`test/sembast_jdb_sqflite_ffi_test.dart` also runs the sembast_test suites on
+sembast over jdb over idb_sqflite (sembast stored as sembast_web stores it).
 
 ## Common pitfalls
 
