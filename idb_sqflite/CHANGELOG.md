@@ -1,5 +1,9 @@
-# 1.5.3
+# 1.5.3+1
 
+* Opening a database without a version while it is already open in the process
+  opens it at its current version (it opened at version 1, the next request
+  failed with 'database upgraded from 1 to 2'); fixes sembast `databaseExists`
+  over idb_sqflite
 * Fix schema changes made with no request between them in an upgrade: a store
   or an index deleted then created again (`open` failed), created then deleted
   (it came back or `open` failed)
