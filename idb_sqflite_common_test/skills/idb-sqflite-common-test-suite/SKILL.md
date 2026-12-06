@@ -36,11 +36,11 @@ every public library exposes a `define...Tests(...)` function you call from the
       git:
         url: https://github.com/tekartik/idb_shim.dart
         path: idb_test
-    idb_sqflite: '>=1.5.3'
+    idb_sqflite: '>=1.5.3+1'
     sqflite_common_ffi: '>=2.3.0'
     test:
   ```
-  `idb_sqflite`, `idb_shim` (2.11.3 at least) and `sqflite_common` come with
+  `idb_sqflite`, `idb_shim` (2.11.4 at least) and `sqflite_common` come with
   it, but declare the ones you import yourself.
 * Three public libraries, each with one entry point:
   * `package:idb_sqflite_common_test/idb_sqflite_test.dart` →
@@ -101,8 +101,9 @@ every public library exposes a `define...Tests(...)` function you call from the
 * Run with `dart test -p vm`. On Linux, sqflite_common_ffi needs the sqlite3
   library (`sudo apt-get install libsqlite3-dev`). Do not add these calls to
   a library file: they must be inside a `main()` of a `_test.dart` file.
-* idb_shim 2.11.3 at least: the idb_test regression suites check its fixes
-  (with 2.11.2 four sdb regression tests fail).
+* idb_shim 2.11.4 and idb_sqflite 1.5.3+1 at least: the idb_test suites check
+  their fixes and use `JdbFactoryIdb.writeBatchSize` (idb_shim 2.11.4); with
+  idb_shim 2.11.2 four sdb regression tests fail.
 
 ## Examples
 

@@ -18,7 +18,7 @@ dev_dependencies:
     git:
       url: https://github.com/tekartik/idb_shim.dart
       path: idb_test
-  idb_sqflite: '>=1.5.3'
+  idb_sqflite: '>=1.5.3+1'
   sqflite_common_ffi: '>=2.3.0'
   test:
 ```
@@ -71,7 +71,8 @@ Who runs them: `test/` of this package (ffi, ffi sandbox), and
   call it inside its own `group`, or they run around every test of yours.
 * The suites reuse fixed database names: `concurrency: 1` in
   `dart_test.yaml`, or a `sandbox(path: ...)` factory per test file.
-* idb_shim 2.11.3 at least: the idb_test regression suites check its fixes.
+* idb_shim 2.11.4 and idb_sqflite 1.5.3+1 at least: the idb_test suites check
+  their fixes and use `JdbFactoryIdb.writeBatchSize` (idb_shim 2.11.4).
 * VM and devices only: idb_sqflite has no web backend.
 
 Agent skill: [skills/idb-sqflite-common-test-suite](skills/idb-sqflite-common-test-suite/SKILL.md).
