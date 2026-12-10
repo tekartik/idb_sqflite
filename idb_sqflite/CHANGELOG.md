@@ -1,10 +1,3 @@
-# 1.5.4
-
-* `onConfigure` option of `getIdbFactorySqflite` and `sdbFactoryFromSqflite`:
-  called with the sqflite database each time a SQLite file is opened, before
-  idb_sqflite configures it, to set the journal mode (WAL), an encryption key
-  or other pragmas
-
 # 1.5.3+1
 
 * Opening a database without a version while it is already open in the process

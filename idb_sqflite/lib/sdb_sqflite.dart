@@ -27,11 +27,6 @@ export 'idb_client_sqflite.dart';
 /// This is useful for specifying a non-default sqflite factory, such as
 /// `databaseFactoryFfi` for Dart VM (desktop) applications or for testing.
 ///
-/// [onConfigure], when given, is called with the sqflite database each time a
-/// SQLite file is opened, before idb_sqflite configures it: the journal mode
-/// (`db.setJournalMode('WAL')`), an encryption key, other pragmas. See
-/// [getIdbFactorySqflite].
-///
 /// Example (using FFI for desktop):
 /// ```dart
 /// import 'package:sqflite_common_ffi/sqflite_ffi.dart';
@@ -43,13 +38,8 @@ export 'idb_client_sqflite.dart';
 ///   // ...use the factory to open a database.
 /// }
 /// ```
-SdbFactory sdbFactoryFromSqflite(
-  sqflite.DatabaseFactory databaseFactory, {
-  sqflite.OnDatabaseConfigureFn? onConfigure,
-}) {
-  return sdbFactoryFromIdb(
-    getIdbFactorySqflite(databaseFactory, onConfigure: onConfigure),
-  );
+SdbFactory sdbFactoryFromSqflite(sqflite.DatabaseFactory databaseFactory) {
+  return sdbFactoryFromIdb(getIdbFactorySqflite(databaseFactory));
 }
 
 /// The default [SdbFactory] for sqflite.
