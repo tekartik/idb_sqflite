@@ -93,6 +93,21 @@ Future<void> main() async {
 }
 ```
 
+### SQLite settings: WAL, encryption, pragmas
+
+`onConfigure` is called with the sqflite database each time a SQLite file is opened, first, before
+idb_sqflite turns the foreign keys on and reads its tables:
+
+```dart
+var idbFactory = getIdbFactorySqflite(
+  databaseFactoryFfi,
+  onConfigure: (db) => db.setJournalMode('WAL'),
+);
+```
+
+`sdbFactoryFromSqflite` takes it too. Use it for connection settings only (`PRAGMA key` of an
+encrypted database, `busy_timeout`, `synchronous`): the tables belong to idb_sqflite.
+
 ## What to use
 
 | You want | Use |
@@ -100,6 +115,7 @@ Future<void> main() async {
 | The IndexedDB API on a given sqflite factory | `getIdbFactorySqflite(sqfliteFactory)` |
 | The IndexedDB API on the global sqflite `databaseFactory` | `idbFactorySqflite` (read it after the global factory is set) |
 | The SDB API | `sdbFactoryFromSqflite(sqfliteFactory)` or `sdbFactorySqflite` |
+| WAL, an encryption key, other pragmas | `getIdbFactorySqflite(sqfliteFactory, onConfigure: ...)` |
 | Every database below one folder | `idbFactory.sandbox(path: folder)` (idb_shim) |
 | The file of a database | `await idbFactory.getDatabaseFullPath(name)` |
 | A private database in memory | the name `inMemoryDatabasePath` (`':memory:'`) |

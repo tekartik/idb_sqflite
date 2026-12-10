@@ -76,6 +76,10 @@ class IdbDatabaseSqflite extends IdbDatabaseBase with DatabaseWithMetaMixin {
   sqflite.DatabaseFactory get sqfliteDatabaseFactory =>
       (_sqfliteIdbFactory as IdbFactorySqflite).sqfliteDatabaseFactory;
 
+  /// The configuration of the caller, run before ours at each open.
+  sqflite.OnDatabaseConfigureFn? get _onConfigure =>
+      (_sqfliteIdbFactory as IdbFactorySqflite).onConfigure;
+
   @override
   IdbDatabaseMeta meta = IdbDatabaseMeta();
 
@@ -285,6 +289,9 @@ class IdbDatabaseSqflite extends IdbDatabaseBase with DatabaseWithMetaMixin {
         options: sqflite.OpenDatabaseOptions(
           version: internalVersion,
           onConfigure: (db) async {
+            // The caller's first: an encryption key must be the first
+            // statement, and our foreign keys stay on whatever it sets.
+            await _onConfigure?.call(db);
             await db.execute('PRAGMA foreign_keys = ON');
           },
           onCreate: (db, _) async {

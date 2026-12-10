@@ -3,7 +3,8 @@ name: idb-sqflite-setup
 description: >-
   Use when wiring package:idb_sqflite, the IndexedDB (idb_shim) implementation
   stored in SQLite through sqflite: getIdbFactorySqflite(databaseFactory),
-  idbFactorySqflite, sdbFactoryFromSqflite, sdbFactorySqflite, choosing the
+  idbFactorySqflite, sdbFactoryFromSqflite, sdbFactorySqflite, the
+  onConfigure option (WAL journal mode, encryption key, pragmas), choosing the
   sqflite factory per platform (sqflite plugin on iOS/Android/macOS,
   sqflite_common_ffi databaseFactoryFfi on Linux/Windows, Dart VM and tests,
   idbFactoryNative on the web through a conditional import), database names
@@ -81,6 +82,17 @@ Future<void> main() async {
   exist: use `sqflite_common_ffi` (`sqfliteFfiInit()` then
   `databaseFactoryFfi`), or depend on the `sqflite_ffi` Flutter plugin, which
   registers `sqfliteDatabaseFactoryFfi` as the default automatically.
+* SQLite settings: `getIdbFactorySqflite(factory, onConfigure: (db) =>
+  db.setJournalMode('WAL'))` (`sdbFactoryFromSqflite` takes it too, since
+  1.5.4). It is called with the sqflite database each time a SQLite file is
+  opened (not again while it stays open in the process), first, before
+  idb_sqflite turns the foreign keys on and reads its tables, and the
+  sandboxes of the factory keep it. Put connection settings there only: the
+  journal mode (`setJournalMode`, not `execute('PRAGMA journal_mode=WAL')`,
+  which Android rejected before sqflite_android 2.4.5), `PRAGMA key` of an
+  encrypted database, `busy_timeout`, `synchronous`. Never create or change
+  tables there; foreign keys turned off are turned back on. An exception
+  fails the open.
 * SDB: `sdbFactoryFromSqflite(sqfliteDatabaseFactory)` and the lazily
   initialized `sdbFactorySqflite` mirror the two idb helpers and return an
   `SdbFactory` (same as `sdbFactoryFromIdb(getIdbFactorySqflite(...))`).

@@ -12,17 +12,26 @@ const String idbFactoryNameSqflite = 'sqflite';
 abstract class IdbFactorySqflite extends IdbFactory {
   /// sqflite database factory
   sqflite.DatabaseFactory get sqfliteDatabaseFactory;
+
+  /// Called with the sqflite database each time a SQLite file is opened,
+  /// before idb_sqflite configures it, null for none.
+  sqflite.OnDatabaseConfigureFn? get onConfigure => null;
 }
 
 /// idb_sqflite factory class
 class IdbFactorySqfliteImpl extends IdbFactoryBase
     implements IdbFactorySqflite {
-  /// idb_sqflite factory
-  IdbFactorySqfliteImpl(this.sqfliteDatabaseFactory);
+  /// idb_sqflite factory on [sqfliteDatabaseFactory], [onConfigure] being
+  /// called each time a SQLite file is opened.
+  IdbFactorySqfliteImpl(this.sqfliteDatabaseFactory, {this.onConfigure});
 
   /// sqflite database factory
   @override
   final sqflite.DatabaseFactory sqfliteDatabaseFactory;
+
+  @override
+  final sqflite.OnDatabaseConfigureFn? onConfigure;
+
   @override
   bool get persistent => true;
 
