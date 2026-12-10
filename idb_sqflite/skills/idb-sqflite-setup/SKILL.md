@@ -85,6 +85,30 @@ Future<void> main() async {
   initialized `sdbFactorySqflite` mirror the two idb helpers and return an
   `SdbFactory` (same as `sdbFactoryFromIdb(getIdbFactorySqflite(...))`).
 
+### WAL mode and SQLite settings
+
+* idb_sqflite has no option for the SQLite settings: it opens its files with
+  the sqflite factory it is given, so the settings are those of that factory.
+* WAL mode: `getIdbFactorySqflite(databaseFactoryFfiWal)` (Windows, Linux,
+  VM, tests; `package:sqflite_common_ffi/sqflite_ffi.dart`, since 2.4.8-1) or
+  `getIdbFactorySqflite(databaseFactorySqflitePluginWal)` (Android, iOS,
+  macOS; `package:sqflite/sqflite.dart`, since 2.4.7-1: managed by Android
+  there, no manifest value, the pragma at each open on iOS and macOS). The
+  same factories for SDB (`sdbFactoryFromSqflite(databaseFactoryFfiWal)`).
+* Other settings (`synchronous`, an encryption key, any pragma):
+  `sqfliteFactory.withDefaultOpenOptions(DefaultOpenDatabaseOptions(
+  onConfigure: (db) async { await db.setJournalMode('WAL'); ... }))`
+  (sqflite_common 2.5.18-1, exported by sqflite and sqflite_common_ffi). It is
+  called with the sqflite database at each open, before idb_sqflite turns
+  foreign keys on. `withDefaultOpenOptions` and `setJournalMode` are
+  extensions: import the sqflite library whole or with a prefix, a `show`
+  list hides them.
+* Those versions are pre-releases for now: a constraint must name them
+  (`sqflite_common_ffi: ^2.4.8-1`), pub prefers a stable version otherwise.
+* Use one sqflite factory for a given file: sqflite keeps one connection per
+  path, a file already open through another factory keeps the settings of
+  its first open.
+
 ### Cross platform apps (web + mobile + desktop)
 
 * Split platform code with a conditional import or export:

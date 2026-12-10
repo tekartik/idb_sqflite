@@ -93,6 +93,81 @@ Future<void> main() async {
 }
 ```
 
+## WAL mode and SQLite settings
+
+idb_sqflite opens its SQLite files with the sqflite factory it is given. To open them in
+[write-ahead logging](https://www.sqlite.org/wal.html) (WAL) mode, give it a factory that does:
+
+| Platform | sqflite factory | Since |
+|---|---|---|
+| Flutter Android, iOS, macOS | `databaseFactorySqflitePluginWal` from `package:sqflite/sqflite.dart` | sqflite 2.4.7-1 |
+| Flutter Windows, Linux, Dart VM, unit tests | `databaseFactoryFfiWal` from `package:sqflite_common_ffi/sqflite_ffi.dart` | sqflite_common_ffi 2.4.8-1 |
+
+```dart
+import 'package:idb_sqflite/idb_sqflite.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart'
+    show databaseFactoryFfiWal, sqfliteFfiInit;
+
+Future<void> main() async {
+  sqfliteFfiInit();
+  var idbFactory = getIdbFactorySqflite(databaseFactoryFfiWal);
+  var db = await idbFactory.open(
+    'my_records.db',
+    version: 1,
+    onUpgradeNeeded: (VersionChangeEvent event) {
+      event.database.createObjectStore('records', autoIncrement: true);
+    },
+  );
+  // ...
+  db.close();
+}
+```
+
+In a Flutter app for Android, iOS and macOS:
+
+```dart
+import 'package:idb_sqflite/idb_sqflite.dart';
+import 'package:sqflite/sqflite.dart' show databaseFactorySqflitePluginWal;
+
+/// The idb factory of the app, stored in SQLite files in WAL mode.
+final idbFactory = getIdbFactorySqflite(databaseFactorySqflitePluginWal);
+```
+
+On Android the WAL mode is the one managed by Android, without the
+`com.tekartik.sqflite.wal_enabled` manifest value; on the other platforms
+`PRAGMA journal_mode = WAL` runs at each open.
+
+For other settings (`synchronous`, an encryption key, any pragma), give a sqflite factory default
+open options (`withDefaultOpenOptions`, sqflite_common 2.5.18-1): their `onConfigure` is called
+with the sqflite database each time a file is opened, before idb_sqflite configures it (it turns
+foreign keys on).
+
+```dart
+import 'package:idb_sqflite/idb_sqflite.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart' as sqflite;
+
+/// The sqflite factory, with the settings of the app at each open.
+final sqfliteFactory = sqflite.databaseFactoryFfi.withDefaultOpenOptions(
+  sqflite.DefaultOpenDatabaseOptions(
+    onConfigure: (db) async {
+      await db.setJournalMode('WAL');
+      await db.execute('PRAGMA synchronous = NORMAL');
+    },
+  ),
+);
+
+final idbFactory = getIdbFactorySqflite(sqfliteFactory);
+```
+
+* SDB takes the same factories: `sdbFactoryFromSqflite(databaseFactoryFfiWal)`.
+* These sqflite versions are pre-releases for now: write them in the `pubspec.yaml`
+  (`sqflite: ^2.4.7-1`, `sqflite_common_ffi: ^2.4.8-1`, `sqflite_common: ^2.5.18-1`), `pub add`
+  takes the latest stable version.
+* WAL keeps two more files next to the database (`-wal` and `-shm`) and needs every process that
+  uses the file on the same machine (no network file system).
+* Use one sqflite factory for a given file: a file already open through another one keeps the
+  connection, and the settings, of its first open.
+
 ## What to use
 
 | You want | Use |
@@ -100,6 +175,7 @@ Future<void> main() async {
 | The IndexedDB API on a given sqflite factory | `getIdbFactorySqflite(sqfliteFactory)` |
 | The IndexedDB API on the global sqflite `databaseFactory` | `idbFactorySqflite` (read it after the global factory is set) |
 | The SDB API | `sdbFactoryFromSqflite(sqfliteFactory)` or `sdbFactorySqflite` |
+| The SQLite files in WAL mode, or with your own settings | a sqflite factory that sets them, see [WAL mode and SQLite settings](#wal-mode-and-sqlite-settings) |
 | Every database below one folder | `idbFactory.sandbox(path: folder)` (idb_shim) |
 | The file of a database | `await idbFactory.getDatabaseFullPath(name)` |
 | A private database in memory | the name `inMemoryDatabasePath` (`':memory:'`) |
