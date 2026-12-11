@@ -1,3 +1,7 @@
+# 1.5.4+1
+
+* Depends on idb_shim 2.11.5 and sqflite_common 2.5.18, which require dart 3.12
+
 # 1.5.3+3
 
 * Opening a database without a version while it is already open in the process
