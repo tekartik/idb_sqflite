@@ -143,8 +143,14 @@ Future<void> main() async {
   `open(name)` uses (absolute paths and `inMemoryDatabasePath` come back
   unchanged). Use it for logging, backups and tests.
 * `inMemoryDatabasePath` (`':memory:'`, from `sqflite_common`, re-exported by
-  `sdb_sqflite.dart`) opens a private in-memory SQLite database: content is
-  lost on `close()`, and the name is never sandboxed.
+  `sdb_sqflite.dart`) opens an in-memory SQLite database: content is lost on
+  `close()`, and the name is never sandboxed. It is one database per process
+  while it is open, not one per `open`: a second `open(inMemoryDatabasePath)`
+  gets the first one (its `onUpgradeNeeded` does not run) and closing either
+  closes both.
+* Two `Database` objects of one name share one SQLite connection: the second
+  `open` does not read the stored version (no upgrade runs) and closing one
+  closes the other. Open each name once and keep the `Database`.
 * `await idbFactory.deleteDatabase(name)` deletes the SQLite file through
   sqflite. Close every open `Database` for that name first.
 * `getDatabaseNames()` throws `UnsupportedError` and `supportsDatabaseNames`
@@ -156,20 +162,24 @@ Future<void> main() async {
   `<store>__<index>`). Use identifier-like names: a letter then letters,
   digits and `_`; no spaces, dashes or dots (`open` fails), no leading digit
   for a store with an index (`2024__i` fails), no `__` (store `a` index
-  `b__c` and store `a__b` index `c` share one table).
+  `b__c` and store `a__b` index `c` share one table). Names must differ by more
+  than their case (SQLite table names ignore case): stores `Notes` and `notes`
+  share one table, and creating `notes` deletes the records of `Notes`.
 
 ### Keys and values (sqflite limits)
 
 * Keys are `String`, `int` or a non-empty `List` of those (composite keys and
-  array `keyPath`s are supported). `double` keys are not supported
-  (`supportsDoubleKey` is `false`) and `DateTime` is not a valid key: store a
-  millisecond `int` or an ISO string instead.
+  array `keyPath`s are supported). An `autoIncrement` store only takes `int`
+  keys (an explicit `String` key fails with `datatype mismatch`). `double`
+  keys are not supported (`supportsDoubleKey` is `false`) and `DateTime` is
+  not a valid key: store a millisecond `int` or an ISO string instead.
 * Values are JSON-encoded in a BLOB column. Supported value types: `null`,
   `bool`, `num`, `String`, `List`, `Map` with `String` keys, `DateTime` and
   `Uint8List` (nested at any depth). Anything else (custom classes, `Set`,
   `Duration`, `Map` with non-string keys) makes `put`/`add` throw
   `ArgumentError(... not supported)`. Convert models to maps first (for
-  example with `package:cv`).
+  example with `package:cv`). Numbers must be finite: `NaN` or an infinity
+  makes the write fail.
 * `DateTime` round-trips as an instant and is always read back in UTC
   (`isUtc == true`); `Uint8List` is read back as `Uint8List`. A `Map` whose
   only key starts with `@` is reserved for this encoding and is escaped
@@ -179,7 +189,9 @@ Future<void> main() async {
 * Indexed fields: `null` and maps are not indexed (like IndexedDB, the write
   succeeds), a `bool` is indexed as the int `1` or `0`, a `DateTime`, an
   `Uint8List` or a list of strings in the field of a non `multiEntry` index makes the
-  write fail. Index an int or a string derived from them instead.
+  write fail. A list of ints in such a field is not supported either: it is
+  indexed as bytes (`[1, 300]` as `[1, 44]`). Index an int or a string derived
+  from them instead.
 
 ### Transactions and schema
 
@@ -193,7 +205,9 @@ Future<void> main() async {
 * Schema changes (`createObjectStore`, `deleteObjectStore`, `createIndex`,
   `deleteIndex`) are only valid inside `onUpgradeNeeded`. They are applied to
   SQLite before each request made in the callback and at its end, in any
-  order (delete then create again, create then delete). The whole upgrade is
+  order (delete then create again, create then delete), provided each request
+  is awaited: a request left pending after a schema change makes the open
+  fail (`UNIQUE constraint failed: __stores.name`). The whole upgrade is
   one sqflite transaction: an `onUpgradeNeeded` that throws leaves the
   database as it was, and the next open runs the upgrade again.
 
@@ -455,7 +469,10 @@ void main() {
 * Calling `getDatabaseNames()` (unsupported) or expecting sandboxed and
   in-memory databases to share files with the base factory.
 * Store/index names with dashes, dots or spaces, or a store name starting
-  with a digit (used unquoted in SQL).
+  with a digit (used unquoted in SQL), or two names differing only by their
+  case (`Notes` and `notes` share one table).
+* Leaving a request pending (not awaited) after a schema change in
+  `onUpgradeNeeded`: the open fails.
 * Indexing a `DateTime` or an `Uint8List` field (the write fails) or a
   `bool` one (indexed as `1` or `0`).
 

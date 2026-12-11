@@ -220,9 +220,11 @@ The rest of the app imports `db_factory.dart` and only sees an `IdbFactory`.
 
 * Store and index names become SQL table names, unquoted: use a letter then letters, digits and
   `_` (no `__`). `'my-store'`, `'by-price'` or `'my store'` make `open` fail, so does a store
-  name starting with a digit once it has an index.
-* Keys are `int`, `String` or, for an array `keyPath`, lists of those. No `double` and no
-  `DateTime` key (store a millisecond `int` or an ISO 8601 string).
+  name starting with a digit once it has an index. Names must differ by more than their case:
+  `Notes` and `notes` share one table (creating `notes` deletes the records of `Notes`).
+* Keys are `int`, `String` or, for an array `keyPath`, lists of those (`int` only in an
+  `autoIncrement` store). No `double` and no `DateTime` key (store a millisecond `int` or an
+  ISO 8601 string).
 * Indexed values: `null` and maps are not indexed (like IndexedDB), a `bool` is indexed as the int
   `1` or `0`, a `DateTime`, an `Uint8List` or a list of strings (outside a `multiEntry` index) in an
   indexed field makes the write fail.
@@ -231,7 +233,7 @@ The rest of the app imports `db_factory.dart` and only sees an `IdbFactory`.
 * Each transaction is one sqflite transaction, read-only ones too: the transactions of a database
   run one at a time.
 * Close every `Database` of a name before `deleteDatabase(name)`. `getDatabaseNames()` is not
-  supported.
+  supported. Two `Database` objects of one name share one connection: open each name once.
 
 More in [doc/limitation.md](https://github.com/tekartik/idb_sqflite/blob/master/idb_sqflite/doc/limitation.md).
 
