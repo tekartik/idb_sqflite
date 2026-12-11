@@ -85,4 +85,36 @@ void main() {
       join(here, 'test.db'),
     );
   });
+
+  test('databaseFactoryFfiWal', () async {
+    var dir = normalize(
+      absolute(join('.dart_tool', 'idb_sqflite_test', 'sdb_sqflite_factory')),
+    );
+    var sdbFactory = sdbFactoryFromSqflite(
+      databaseFactoryFfiWal,
+    ).sandbox(path: dir);
+    const name = 'wal.db';
+    await sdbFactory.deleteDatabase(name);
+    var store = SdbStoreRef<int, SdbModel>('store');
+    var db = await sdbFactory.openDatabase(
+      name,
+      options: SdbOpenDatabaseOptions(
+        version: 1,
+        schema: SdbDatabaseSchema(stores: [store.schema(autoIncrement: true)]),
+      ),
+    );
+    await store.add(db, {'some': 'data'});
+    await db.close();
+
+    // WAL is kept in the file.
+    var sqlDb = await databaseFactoryFfi.openDatabase(join(dir, name));
+    try {
+      expect(
+        (await sqlDb.rawQuery('PRAGMA journal_mode')).first.values.first,
+        'wal',
+      );
+    } finally {
+      await sqlDb.close();
+    }
+  });
 }
