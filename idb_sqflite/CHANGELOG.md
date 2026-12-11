@@ -1,4 +1,4 @@
-# 1.5.3+1
+# 1.5.3+2
 
 * Opening a database without a version while it is already open in the process
   opens it at its current version (it opened at version 1, the next request
